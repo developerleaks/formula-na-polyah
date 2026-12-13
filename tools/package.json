@@ -1,0 +1,8 @@
+{
+  "name": "fnp-tools",
+  "private": true,
+  "description": "Dev tools for Формула на полях (screenshots)",
+  "devDependencies": {
+    "playwright": "^1.54.2"
+  }
+}

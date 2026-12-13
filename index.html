@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3b3f4a">
+<title>Формула на полях</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" width="1280" height="720" aria-label="Формула на полях"></canvas>
+<div id="boot">Формула на полях…</div>
+<div id="rotate" aria-hidden="true"><span class="phone"></span><span id="rotate-text">↻</span></div>
+<noscript>Нужен JavaScript / JavaScript қажет / JavaScript is required.</noscript>
+
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/levels.js"></script>
+<script>
+  // Development fallback: a tiny mock engine + levels when the real ones are absent (or ?mock=1).
+  (function(){
+    var F = window.FNP || {};
+    var force = /[?&]mock=1/.test(location.search);
+    if (force || typeof F.Physics === "undefined" || typeof F.LEVELS === "undefined") {
+      if (force) { delete F.Physics; delete F.LEVELS; }
+      var s = document.createElement("script");
+      s.src = "tools/mock_world.js";
+      document.head.appendChild(s);
+    }
+  })();
+</script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

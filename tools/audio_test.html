@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FNP.Audio test bench</title>
+<style>
+  body { font-family: "Segoe Print", "Comic Sans MS", cursive; background: #fbf8ef; color: #223; margin: 24px; max-width: 980px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; border-bottom: 1px solid #c9d6ea; }
+  button { font: inherit; font-size: 14px; margin: 3px; padding: 6px 12px; border: 1.5px solid #335; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { background: #eef3ff; }
+  button.on { background: #dfe9ff; }
+  label { display: inline-block; margin: 4px 14px 4px 0; font-size: 14px; }
+  input[type=range] { vertical-align: middle; width: 160px; }
+  #stats { font-family: Consolas, monospace; font-size: 12px; white-space: pre; background: #fff; border: 1px solid #ccd; padding: 8px; }
+  .note { font-size: 13px; color: #556; }
+</style>
+</head>
+<body>
+<h1>FNP.Audio test bench</h1>
+<p class="note">Loads only <code>../js/audio.js</code>. The first click anywhere unlocks audio.</p>
+
+<h2>Sound effects</h2>
+<div>
+  <label>strength <input id="strength" type="range" min="0" max="1" step="0.01" value="0.6"> <span id="strengthV">0.60</span></label>
+  <label>pitch <input id="pitch" type="range" min="0.5" max="2" step="0.01" value="1"> <span id="pitchV">1.00</span></label>
+  <label>pan <input id="pan" type="range" min="-1" max="1" step="0.05" value="0"> <span id="panV">0.00</span></label>
+</div>
+<div id="sfxButtons"></div>
+<div>
+  <button id="pickupRun">pickup x3 (1, 1.12, 1.25)</button>
+  <button id="bounceRun">bounce series (decaying)</button>
+  <button id="stress">stress: 30 random sfx/s for 10 s</button>
+  <button id="badCalls">bad calls (should do nothing)</button>
+</div>
+
+<h2>Music</h2>
+<div id="musicButtons"></div>
+
+<h2>Var tone (drag)</h2>
+<div id="varSliders"></div>
+
+<h2>Volume</h2>
+<div>
+  <label>master <input id="vmaster" type="range" min="0" max="1" step="0.01"></label>
+  <label>sfx <input id="vsfx" type="range" min="0" max="1" step="0.01"></label>
+  <label>music <input id="vmusic" type="range" min="0" max="1" step="0.01"></label>
+  <button id="mute">mute</button>
+</div>
+
+<h2>Stats</h2>
+<div id="stats"></div>
+
+<script src="../js/audio.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = window.FNP && window.FNP.Audio;
+  A.init();
+  var $ = function (id) { return document.getElementById(id); };
+  function unlockOnce() { A.unlock(); }
+  window.addEventListener("pointerdown", unlockOnce);
+  window.addEventListener("keydown", unlockOnce);
+
+  function opts() {
+    return { strength: +$("strength").value, pitch: +$("pitch").value, pan: +$("pan").value };
+  }
+  ["strength", "pitch", "pan"].forEach(function (k) {
+    $(k).addEventListener("input", function () { $(k + "V").textContent = (+$(k).value).toFixed(2); });
+  });
+
+  var names = ["bounce", "roll", "pickup", "win", "die", "splash", "zap", "switch", "click", "varUp", "varDown", "page", "grade"];
+  names.forEach(function (n) {
+    var b = document.createElement("button");
+    b.textContent = n;
+    b.addEventListener("click", function () { A.unlock(); A.sfx(n, opts()); });
+    $("sfxButtons").appendChild(b);
+  });
+
+  $("pickupRun").addEventListener("click", function () {
+    A.unlock();
+    [1, 1.12, 1.25].forEach(function (p, i) { setTimeout(function () { A.sfx("pickup", { pitch: p }); }, i * 450); });
+  });
+  $("bounceRun").addEventListener("click", function () {
+    A.unlock();
+    var s = 1, t = 0, gap = 520;
+    while (s > 0.05) {
+      (function (s) { setTimeout(function () { A.sfx("bounce", { strength: s }); }, t); })(s);
+      t += gap; gap *= 0.72; s *= 0.7;
+    }
+  });
+  var stressTimer = null;
+  $("stress").addEventListener("click", function () {
+    A.unlock();
+    if (stressTimer) return;
+    var count = 0;
+    stressTimer = setInterval(function () {
+      A.sfx(names[Math.floor(Math.random() * names.length)], {
+        strength: Math.random(), pitch: 0.8 + Math.random() * 0.5, pan: Math.random() * 2 - 1
+      });
+      if (++count >= 300) { clearInterval(stressTimer); stressTimer = null; }
+    }, 1000 / 30);
+  });
+  $("badCalls").addEventListener("click", function () {
+    A.sfx("nope"); A.sfx(); A.sfx(42, "x"); A.sfx("bounce", { strength: NaN, pitch: -1, pan: 9 });
+    A.music("disco"); A.setVolume("loud"); A.setVarTone(null, NaN);
+    console.log("bad calls done, no exception");
+  });
+
+  ["title", "play", "result", "off"].forEach(function (m) {
+    var b = document.createElement("button");
+    b.textContent = m;
+    b.addEventListener("click", function () {
+      A.unlock(); A.music(m);
+      Array.prototype.forEach.call($("musicButtons").children, function (x) { x.classList.toggle("on", x === b); });
+    });
+    $("musicButtons").appendChild(b);
+  });
+
+  ["gAngle", "gMag", "e", "mu", "rho", "q", "m"].forEach(function (n) {
+    var l = document.createElement("label");
+    var r = document.createElement("input");
+    r.type = "range"; r.min = 0; r.max = 1; r.step = 0.01; r.value = 0.5;
+    r.addEventListener("input", function () { A.unlock(); A.setVarTone(n, +r.value); });
+    l.appendChild(document.createTextNode(n + " "));
+    l.appendChild(r);
+    $("varSliders").appendChild(l);
+  });
+
+  var vol = A.getVolume();
+  ["master", "sfx", "music"].forEach(function (k) {
+    var r = $("v" + k);
+    r.value = vol[k];
+    r.addEventListener("input", function () { var o = {}; o[k] = +r.value; A.setVolume(o); });
+  });
+  $("mute").addEventListener("click", function () {
+    A.setMuted(!A.isMuted());
+    $("mute").textContent = A.isMuted() ? "unmute" : "mute";
+  });
+
+  setInterval(function () {
+    var s = A._stats ? A._stats() : {};
+    $("stats").textContent = JSON.stringify(s, null, 1).replace(/[{}"]/g, "").trim() +
+      "\nvolume: " + JSON.stringify(A.getVolume()) + "  muted: " + A.isMuted();
+  }, 250);
+})();
+</script>
+</body>
+</html>

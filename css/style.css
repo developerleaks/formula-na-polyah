@@ -1,0 +1,66 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #3b3f4a;
+  color: #2b2b33;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+#game {
+  display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  touch-action: none;
+  outline: none;
+  cursor: default;
+}
+
+#boot {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fbfaf5;
+  font: 28px "Segoe Print", "Comic Sans MS", "Bradley Hand", "Marker Felt", cursive;
+}
+
+/* "rotate your device" hint on narrow portrait phones; the game still renders letterboxed */
+#rotate {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  color: #fbfaf5;
+  font: 18px "Segoe Print", "Comic Sans MS", "Bradley Hand", "Marker Felt", cursive;
+  text-align: center;
+  padding: 0 16px;
+}
+#rotate .phone {
+  width: 22px;
+  height: 36px;
+  border: 3px solid #fbfaf5;
+  border-radius: 5px;
+  box-sizing: border-box;
+  animation: fnp-rot 2.4s ease-in-out infinite;
+  flex: none;
+}
+body.portrait #rotate { display: flex; }
+
+@keyframes fnp-rot {
+  0%, 30% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
